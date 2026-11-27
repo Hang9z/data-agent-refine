@@ -1,0 +1,407 @@
+import { ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { DotMatrixLoader } from "@/components/DotMatrixLoader";
+import { cn } from "@/lib/utils";
+import type { SubagentRun } from "@/features/chat/types";
+import { AttachmentChip } from "@/features/chat/components/messages/AttachmentChip";
+import {
+  type ExecutionStatus,
+  formatToolResult,
+  getExecutionStatus,
+  getSubagentRunIdentity,
+  getToolArgsPreview,
+  isToolResultFailure,
+  parseDelegationResult,
+  resolveDelegationRunStatus,
+} from "@/features/chat/components/messages/displayModel";
+import { MessageBubble } from "@/features/chat/components/messages/MessageBubble";
+import { MarkdownText } from "@/features/chat/components/messages/MarkdownRenderer";
+import type {
+  DisplayItem,
+  SubagentRunMap,
+  ToolRunDisplayItem,
+} from "@/features/chat/components/messages/types";
+
+export function ToolArgsView({ args }: { args?: Record<string, unknown> }) {
+  if (!args || typeof args !== "object") return null;
+  const entries = Object.entries(args);
+  if (entries.length === 0) {
+    return (
+      <div className="rounded border border-[#e0e0da] bg-[#f0f0eb] p-2 text-xs text-[#71717a]">
+        无参数
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2 rounded border border-[#e0e0da] bg-[#f0f0eb] p-2 text-xs text-[#27272a]">
+      {entries.map(([key, value]) => {
+        const isMultilineString = typeof value === "string" && value.includes("\n");
+        const isComplex = typeof value === "object" && value !== null;
+
+        if (isMultilineString) {
+          return (
+            <div key={key} className="space-y-1">
+              <span className="font-semibold text-[#52525b]">{key}:</span>
+              <pre className="overflow-x-auto whitespace-pre-wrap pl-1 text-[11px] leading-relaxed text-[#18181b]">
+                {value as string}
+              </pre>
+            </div>
+          );
+        }
+
+        if (isComplex) {
+          return (
+            <div key={key} className="space-y-1">
+              <span className="font-semibold text-[#52525b]">{key}:</span>
+              <pre className="overflow-x-auto whitespace-pre-wrap pl-1 text-[11px] leading-relaxed text-[#18181b]">
+                {JSON.stringify(value, null, 2)}
+              </pre>
+            </div>
+          );
+        }
+
+        return (
+          <div key={key} className="flex items-baseline gap-1.5 text-[11px] leading-relaxed">
+            <span className="shrink-0 font-semibold text-[#52525b]">{key}:</span>
+            <span className="break-all text-[#18181b] select-text">
+              {typeof value === "string" ? value : String(value)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * 普通工具调用的紧凑条目组件
+ */
+export function GenericToolRunBar({ item }: { item: ToolRunDisplayItem }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const argsPreview = getToolArgsPreview(item.args);
+  const hasAttachments = item.completed && (item.attachments?.length ?? 0) > 0;
+  const isRunning = !item.completed && !item.interrupted;
+  const hasError = isToolResultFailure(item.result);
+
+  return (
+    <div
+      data-expandable-item
+      data-expandable-open={isOpen ? "true" : "false"}
+      className="my-1.5 font-mono text-xs"
+    >
+      {/* 无边框折叠触发器 */}
+      <button
+        data-expandable-header
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="flex items-center gap-1.5 py-1 text-left text-xs text-[#71717a] transition hover:text-[#18181b]"
+      >
+        <ChevronRight
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 transition-transform duration-150",
+            isOpen && "rotate-90"
+          )}
+        />
+        <span
+          className={cn(
+            "inline-block h-1.5 w-1.5 shrink-0 rounded-full",
+            isRunning
+              ? "bg-[#a1a1aa] animate-pulse"
+              : hasError
+                ? "bg-[#ef4444]"
+                : item.interrupted
+                  ? "bg-[#eab308]"
+                  : "bg-[#16a34a]"
+          )}
+        />
+        <span
+          className={cn(
+            "inline-flex min-w-0 max-w-full items-baseline truncate",
+            isRunning && "shimmer-text"
+          )}
+        >
+          <span className={cn("font-medium shrink-0", !isRunning && "text-[#18181b]")}>
+            {item.name}
+          </span>
+          {argsPreview ? (
+            <span
+              className={cn("ml-4 truncate text-[11px]", !isRunning && "text-[#71717a]")}
+              title={argsPreview}
+            >
+              {argsPreview}
+            </span>
+          ) : null}
+        </span>
+      </button>
+
+      {/* 展开后的内部内容（向右缩进） */}
+      {isOpen && (
+        <div className="mt-1 space-y-2 border-l border-[#e5e5df] ml-1.5 pl-3.5 text-[11px]">
+          {item.args !== undefined ? (
+            <div className="space-y-1">
+              <p className="font-medium text-[#71717a]">参数</p>
+              <ToolArgsView args={item.args} />
+            </div>
+          ) : null}
+          {item.result !== undefined ? (
+            <div className="space-y-1">
+              <p className="font-medium text-[#71717a]">输出</p>
+              <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded border border-[#e0e0da] bg-[#f0f0eb] p-2 text-[#27272a]">
+                {formatToolResult(item.result)}
+              </pre>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {hasAttachments && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {(item.attachments ?? []).map((attachment) => (
+            <AttachmentChip
+              key={attachment.f_path}
+              attachment={attachment}
+              conversationId={item.conversationId}
+              isUser={false}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 主会话与 delegation 通用的过程折叠展示组件（无边框、左侧箭头、展开后向右缩进）
+ */
+export function ExecutionProcessCollapse({
+  executionStatus,
+  hasFinalItem,
+  isStreaming,
+  items,
+  subagentRuns = {},
+}: {
+  executionStatus?: Exclude<ExecutionStatus, "idle">;
+  hasFinalItem: boolean;
+  isStreaming: boolean;
+  items: DisplayItem[];
+  subagentRuns?: SubagentRunMap;
+}) {
+  const [userToggledOpen, setUserToggledOpen] = useState<boolean | null>(null);
+
+  // 默认规则：若已有最终结果则收起，否则（执行中或未出最终结果）展开
+  const isOpen = userToggledOpen ?? !hasFinalItem;
+
+  const resolvedStatus = executionStatus ?? getExecutionStatus(hasFinalItem, isStreaming);
+  const isProcessing = resolvedStatus === "processing";
+  const isInterrupted = resolvedStatus === "interrupted";
+  const statusLabel = isProcessing ? "处理中" : isInterrupted ? "已中断" : "已完成";
+  const toolCount = items.filter((i) => i.type === "tool_run").length;
+
+  return (
+    <div
+      data-expandable-item
+      data-expandable-open={isOpen ? "true" : "false"}
+      className="my-1.5 font-mono text-xs"
+    >
+      {/* 无边框折叠触发器 */}
+      <button
+        data-expandable-header
+        type="button"
+        onClick={() => setUserToggledOpen((prev) => !(prev ?? !hasFinalItem))}
+        className={cn(
+          "flex items-center gap-1.5 py-1 text-left text-xs transition",
+          isProcessing
+            ? "text-[#71717a] hover:text-[#18181b]"
+            : isInterrupted
+              ? "text-[#a16207] hover:text-[#854d0e]"
+              : "text-[#16a34a] hover:text-[#15803d]"
+        )}
+      >
+        <ChevronRight
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 transition-transform duration-150",
+            isOpen && "rotate-90"
+          )}
+        />
+        <span className={cn("font-medium", isProcessing && "shimmer-text")}>{statusLabel}</span>
+        <span
+          className={cn(
+            "text-[11px]",
+            isProcessing
+              ? "text-[#a1a1aa]"
+              : isInterrupted
+                ? "text-[#a16207]/80"
+                : "text-[#16a34a]/80"
+          )}
+        >
+          共 {items.length} 步{toolCount > 0 ? ` · ${toolCount} 个工具` : ""}
+        </span>
+      </button>
+
+      {/* 展开后的内部消息与工具列表（向右缩进） */}
+      {isOpen && (
+        <div className="mt-1 space-y-2 border-l border-[#e5e5df] ml-1.5 pl-3.5">
+          {items.map((item) => {
+            if (item.type === "message") {
+              return <MessageBubble key={item.key} message={item.message} />;
+            }
+
+            if (item.name === "task") {
+              return (
+                <DelegationToolRunBar
+                  key={item.key}
+                  item={item}
+                  subagentRun={subagentRuns[item.toolCallId]}
+                />
+              );
+            }
+
+            return <GenericToolRunBar key={item.key} item={item} />;
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 专业 Agent 委派 (Delegation) 的专属展示卡片
+ */
+export function DelegationToolRunBar({
+  item,
+  subagentRun,
+}: {
+  item: ToolRunDisplayItem;
+  subagentRun?: SubagentRun;
+}) {
+  const identity = getSubagentRunIdentity(item);
+  if (!identity) {
+    return <GenericToolRunBar item={item} />;
+  }
+
+  return <DelegationRunBarInternal item={item} subagentRun={subagentRun} />;
+}
+
+function DelegationRunBarInternal({
+  item,
+  subagentRun,
+}: {
+  item: ToolRunDisplayItem;
+  subagentRun?: SubagentRun;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const instruction = typeof item.args?.description === "string" ? item.args.description : null;
+  const hasAttachments = (item.attachments?.length ?? 0) > 0;
+
+  const runStatus = resolveDelegationRunStatus(
+    item.result,
+    item.completed === true,
+    item.interrupted === true,
+    subagentRun?.status
+  );
+  const isRunning = runStatus === "running";
+  const parsedDelegationResult = parseDelegationResult(item.result);
+
+  const agentType = typeof item.args?.subagent_type === "string" ? item.args.subagent_type : null;
+  const displayName = agentType ? `${item.name}(${agentType})` : item.name;
+
+  return (
+    <div
+      data-expandable-item
+      data-expandable-open={isOpen ? "true" : "false"}
+      className="my-1.5 font-mono text-xs"
+    >
+      {/* 无边框触发器 */}
+      <button
+        data-expandable-header
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="flex items-center gap-1.5 py-1 text-left text-xs text-[#71717a] transition hover:text-[#18181b]"
+      >
+        <ChevronRight
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 transition-transform duration-150",
+            isOpen && "rotate-90"
+          )}
+        />
+        <span
+          className={cn(
+            "inline-block h-1.5 w-1.5 shrink-0 rounded-full",
+            isRunning
+              ? "bg-[#a1a1aa] animate-pulse"
+              : runStatus === "failed"
+                ? "bg-[#ef4444]"
+                : runStatus === "cancelled" || runStatus === "interrupted"
+                  ? "bg-[#eab308]"
+                  : "bg-[#16a34a]"
+          )}
+        />
+        <span
+          className={cn(
+            "inline-flex min-w-0 max-w-full items-baseline truncate",
+            isRunning && "shimmer-text"
+          )}
+        >
+          <span className={cn("font-medium shrink-0", !isRunning && "text-[#18181b]")}>
+            {displayName}
+          </span>
+        </span>
+      </button>
+
+      {/* 任务目标、执行状态和最终结果 */}
+      {isOpen && (
+        <div className="mt-1 space-y-2 border-l border-[#e5e5df] ml-1.5 pl-3.5 text-[11px]">
+          {/* 1. 目标（最上面） */}
+          {instruction ? (
+            <div className="space-y-1">
+              <p className="font-medium text-[#71717a]">目标</p>
+              <div className="rounded border border-[#e0e0da] bg-[#f0f0eb] p-2 text-xs leading-relaxed text-[#27272a]">
+                <p className="whitespace-pre-wrap">{instruction.trimEnd()}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {isRunning ? (
+            <div className="py-1">
+              <DotMatrixLoader label="Specialist 正在执行" className="text-[#18181b]" />
+            </div>
+          ) : null}
+
+          {parsedDelegationResult?.content ? (
+            <div className="space-y-1">
+              <p className="font-medium text-[#71717a]">输出</p>
+              <div className="rounded border border-[#e0e0da] bg-[#f0f0eb] p-2 text-xs leading-relaxed text-[#27272a]">
+                <MarkdownText
+                  text={parsedDelegationResult.content.trimEnd()}
+                  className="text-xs"
+                />
+              </div>
+            </div>
+          ) : item.result !== undefined ? (
+            <div className="space-y-1">
+              <p className="font-medium text-[#71717a]">输出</p>
+              <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded border border-[#e0e0da] bg-[#f0f0eb] p-2 text-[#27272a]">
+                {formatToolResult(item.result)}
+              </pre>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {/* 产物附件 */}
+      {hasAttachments && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {(item.attachments ?? []).map((attachment) => (
+            <AttachmentChip
+              key={attachment.f_path}
+              attachment={attachment}
+              conversationId={item.conversationId}
+              isUser={false}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
