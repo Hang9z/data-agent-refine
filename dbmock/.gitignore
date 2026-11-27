@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.env
+logs
+
+# Mock data files (kept locally, excluded from Git)
+/data/
+
+# Local generation progress
+/.generation-status.json
+/.generation-status.json.tmp
