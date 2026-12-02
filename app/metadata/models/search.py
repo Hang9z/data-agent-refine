@@ -1,6 +1,7 @@
 """语义索引的数据模型：索引文档、检索命中项、召回请求与响应。"""
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -10,6 +11,22 @@ from app.metadata.models.catalog import ColumnReference
 SemanticResourceType = Literal["column", "metric", "value"]
 SemanticTextType = Literal["name", "description", "alias"]
 ValueIndexSyncMode = Literal["full", "incremental"]
+
+
+class InclusionReason(StrEnum):
+    """字段进入召回上下文的六种引入原因。"""
+
+    DIRECT_MATCH = "direct_match"
+    METRIC_DEPENDENCY = "metric_dependency"
+    VALUE_OWNER = "value_owner"
+    FOREIGN_KEY = "foreign_key"
+    REFERENCE_TARGET = "reference_target"
+    PRIMARY_KEY = "primary_key"
+
+    @property
+    def counts_toward_limit(self) -> bool:
+        """30 个名额只计入直接命中与指标依赖两类核心字段。"""
+        return self in (InclusionReason.DIRECT_MATCH, InclusionReason.METRIC_DEPENDENCY)
 
 
 @dataclass(frozen=True, slots=True)
