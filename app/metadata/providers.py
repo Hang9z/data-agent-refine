@@ -29,7 +29,49 @@ def build_meta_index_service(
         value_repo=ValueESRepo(client=es_client),
     )
 
-
+"""
+recall 流程1.2: 装配所有数据库工具和全量数据
+{
+  "tables": {
+    "dim_channel_info": {
+      "name": "dim_channel_info",
+      "role": "dim",
+      "primary_key_columns": ["channel_id"],
+      "description": "渠道维度表",
+      "value_index_cursor_column": "dw_update_time"
+    },
+    "dwd_trade_order_detail_di": {
+      "name": "dwd_trade_order_detail_di",
+      "role": "fact",
+      "primary_key_columns": ["order_id"],
+      "description": "订单明细事实表",
+      "value_index_cursor_column": null
+    }
+  },
+  "columns": {
+    "('dim_channel_info', 'channel_id')": {
+      "t_name": "dim_channel_info", "name": "channel_id", "type": "int(11)",
+      "description": "渠道ID", "examples": [1, 2], "alias": [], "index_values": false,
+      "reference_t_name": null, "reference_c_name": null
+    },
+    "('dim_channel_info', 'channel_name')": {
+      "t_name": "dim_channel_info", "name": "channel_name", "type": "varchar(64)",
+      "description": "渠道名称", "examples": ["微信小程序", "移动应用"], "alias": ["渠道"], "index_values": true,
+      "reference_t_name": null, "reference_c_name": null
+    },
+  },
+  "metrics": {
+    "下单GMV": {
+      "name": "下单GMV",
+      "description": "有效订单金额汇总，公式 SUM(sale_amount)",
+      "alias": ["GMV", "下单金额"],
+      "relevant_columns": [
+        {"t_name": "dwd_trade_order_detail_di", "c_name": "sale_amount"}
+      ]
+    }
+  }
+}
+"""
 async def build_semantic_resource_recall_service(
     postgres: PostgresClientManager,
     es_client: AsyncElasticsearch,

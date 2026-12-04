@@ -23,22 +23,25 @@ _EXACT_TEXT_BOOSTS: dict[SemanticTextType, float] = {
 
 
 class SemanticIndexRepo[ItemT: MetaBase, KeyT](ABC):
-    """字段和指标索引共用的 Elasticsearch 仓储基类。"""
+    """
+    字段和指标索引共用的 Elasticsearch 仓储基类。
+    properties 只是告诉 ES 引擎：“收到 _source 的这些字段后，哪些要分词、哪些要建向量索引、哪些跳过不建索引（比如 payload）”。
+    """
 
     _index_name: ClassVar[str]
     _payload_type: type[ItemT]
 
     _index_mappings: ClassVar[dict[str, Any]] = {
-        "dynamic": False,
+        "dynamic": False, # 关闭动态映射，如果 mapping 定义了新字段，ES不报错，不会为它建立索引
         "properties": {
-            "resource_key": {"type": "keyword"},
+            "resource_key": {"type": "keyword"},# 表名_列名 精确匹配
             "text": {
-                "type": "text",
+                "type": "text", # 分词器，支持关键词匹配
                 "analyzer": "ik_max_word",
                 "search_analyzer": "ik_max_word",
                 "fields": {"raw": {"type": "keyword", "ignore_above": 1024}},
             },
-            "text_type": {"type": "keyword"},
+            "text_type": {"type": "keyword"}, # 精确匹配
             "embedding": {
                 "type": "dense_vector",
                 "dims": cfg.elasticsearch.embedding_size,
@@ -46,6 +49,7 @@ class SemanticIndexRepo[ItemT: MetaBase, KeyT](ABC):
                 "similarity": "cosine",
                 "index_options": {"type": "hnsw"},
             },
+            # enabled 让 ES 跳过对内部字段的解析和倒排索引构建, 只保存完整数据快照
             "payload": {"type": "object", "enabled": False},
         },
     }

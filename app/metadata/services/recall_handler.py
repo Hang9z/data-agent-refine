@@ -12,7 +12,14 @@ from app.metadata.providers import build_semantic_resource_recall_service
 from app.shared.clients.embedding_client_manager import EmbeddingClient
 from app.shared.clients.postgres_client_manager import PostgresClientManager
 
-
+"""
+recall 流程1.1: 接收入参
+{
+  "terms": ["渠道", "下单金额", "微信"],
+  "resource_types": ["column", "metric", "value"],
+  "limit_per_type": 2
+}
+"""
 @dataclass(frozen=True, slots=True)
 class SemanticRecallHandler:
     """读取完整元数据目录并执行语义召回。"""
