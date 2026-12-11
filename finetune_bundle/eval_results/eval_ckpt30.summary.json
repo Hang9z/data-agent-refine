@@ -1,0 +1,50 @@
+{
+  "model": "finetuned_ckpt30",
+  "total": 29,
+  "correct": 19,
+  "accuracy": 0.6552,
+  "by_capability": {
+    "field_mapping": {
+      "total": 7,
+      "correct": 5,
+      "accuracy": 0.7143
+    },
+    "metric_calc": {
+      "total": 12,
+      "correct": 9,
+      "accuracy": 0.75
+    },
+    "multi_join": {
+      "total": 4,
+      "correct": 1,
+      "accuracy": 0.25
+    },
+    "value_norm": {
+      "total": 6,
+      "correct": 4,
+      "accuracy": 0.6667
+    }
+  },
+  "by_difficulty": {
+    "easy": {
+      "total": 7,
+      "correct": 7,
+      "accuracy": 1.0
+    },
+    "hard": {
+      "total": 10,
+      "correct": 6,
+      "accuracy": 0.6
+    },
+    "medium": {
+      "total": 12,
+      "correct": 6,
+      "accuracy": 0.5
+    }
+  },
+  "failure_reasons": {
+    "result_mismatch": 7,
+    "exec_error": 3
+  },
+  "elapsed_sec": 276.8
+}

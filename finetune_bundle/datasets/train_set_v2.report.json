@@ -1,0 +1,51 @@
+{
+  "target": 800,
+  "accepted": 800,
+  "rejected": 6,
+  "recall_mode": "fulltext+vector",
+  "by_focus": {
+    "basic": 306,
+    "final_status": 405,
+    "dual_subject": 57,
+    "scd_current": 32
+  },
+  "by_dimension": {
+    "无维度": 386,
+    "一级类目": 89,
+    "渠道": 87,
+    "品牌": 65,
+    "省份": 75,
+    "店铺": 98
+  },
+  "context_chars": {
+    "min": 19383,
+    "max": 60627,
+    "mean": 39081
+  },
+  "rejected_samples": [
+    {
+      "question": "当前沉默流失用户数是多少？",
+      "reason": "与评测集或已有样本重复"
+    },
+    {
+      "question": "查一下2026年6月的期末可用库存",
+      "reason": "与评测集或已有样本重复"
+    },
+    {
+      "question": "2026年全年的期末可用库存是多少？",
+      "reason": "与评测集或已有样本重复"
+    },
+    {
+      "question": "帮我算一下2026年第二季度的期末可用库存",
+      "reason": "与评测集或已有样本重复"
+    },
+    {
+      "question": "2026年3月的下单订单数是多少？",
+      "reason": "与评测集或已有样本重复"
+    },
+    {
+      "question": "2026年3月的发货订单数是多少？",
+      "reason": "与评测集或已有样本重复"
+    }
+  ]
+}

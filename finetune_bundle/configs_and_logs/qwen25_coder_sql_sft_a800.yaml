@@ -1,0 +1,40 @@
+# 问数 SQL 生成 LoRA 微调配置（A800-SXM4-80GB 精选提速版）
+model_name_or_path: /root/autodl-tmp/models/Qwen2.5-Coder-7B-Instruct
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_target: all
+lora_rank: 16
+lora_alpha: 32
+lora_dropout: 0.05
+
+dataset: dataagent_sql_train_v3
+template: qwen
+cutoff_len: 32768
+preprocessing_num_workers: 16
+overwrite_cache: true
+
+output_dir: /root/autodl-tmp/saves/qwen25-coder-7b-sql-lora-v3
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+learning_rate: 1.0e-4
+num_train_epochs: 2.0
+lr_scheduler_type: cosine
+warmup_ratio: 0.08
+bf16: true
+
+val_size: 0.1
+eval_strategy: steps
+eval_steps: 15
+logging_steps: 5
+save_strategy: steps
+save_steps: 15
+save_total_limit: 2
+load_best_model_at_end: true
+metric_for_best_model: eval_loss
+
+flash_attn: sdpa
+report_to: none
+plot_loss: true

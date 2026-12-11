@@ -1,0 +1,50 @@
+{
+  "model": "base_qwen25coder7b",
+  "total": 29,
+  "correct": 12,
+  "accuracy": 0.4138,
+  "by_capability": {
+    "field_mapping": {
+      "total": 7,
+      "correct": 5,
+      "accuracy": 0.7143
+    },
+    "metric_calc": {
+      "total": 12,
+      "correct": 2,
+      "accuracy": 0.1667
+    },
+    "multi_join": {
+      "total": 4,
+      "correct": 0,
+      "accuracy": 0.0
+    },
+    "value_norm": {
+      "total": 6,
+      "correct": 5,
+      "accuracy": 0.8333
+    }
+  },
+  "by_difficulty": {
+    "easy": {
+      "total": 7,
+      "correct": 7,
+      "accuracy": 1.0
+    },
+    "hard": {
+      "total": 10,
+      "correct": 1,
+      "accuracy": 0.1
+    },
+    "medium": {
+      "total": 12,
+      "correct": 4,
+      "accuracy": 0.3333
+    }
+  },
+  "failure_reasons": {
+    "exec_error": 8,
+    "result_mismatch": 9
+  },
+  "elapsed_sec": 250.9
+}

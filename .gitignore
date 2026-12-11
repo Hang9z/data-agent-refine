@@ -163,3 +163,4 @@ cython_debug/
 #.idea/
 
 /elastic_practice/
+/finetune_bundle/dataagent_qwen_sft_bundle.tar.gz

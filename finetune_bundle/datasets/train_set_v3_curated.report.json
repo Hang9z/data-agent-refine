@@ -1,0 +1,20 @@
+{
+  "source_count": 800,
+  "curated_count": 263,
+  "unique_metrics": 43,
+  "unique_metric_dim_pairs": 81,
+  "by_focus": {
+    "final_status": 116,
+    "basic": 58,
+    "scd_current": 32,
+    "dual_subject": 57
+  },
+  "by_dimension": {
+    "省份": 19,
+    "一级类目": 30,
+    "无维度": 137,
+    "店铺": 31,
+    "品牌": 16,
+    "渠道": 30
+  }
+}

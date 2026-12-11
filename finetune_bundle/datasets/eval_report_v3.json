@@ -1,0 +1,43 @@
+{
+  "total_seeds": 29,
+  "accepted": 29,
+  "rejected": 0,
+  "recall_mode": "fulltext+vector",
+  "by_capability": {
+    "field_mapping": 7,
+    "metric_calc": 12,
+    "multi_join": 4,
+    "value_norm": 6
+  },
+  "by_difficulty": {
+    "easy": 7,
+    "medium": 12,
+    "hard": 10
+  },
+  "context_chars": {
+    "min": 23402,
+    "max": 68276,
+    "mean": 41271
+  },
+  "records_with_soft_gaps": [
+    {
+      "id": "fm-07",
+      "gaps": [
+        "dim_category_info_zip.is_current"
+      ]
+    },
+    {
+      "id": "mj-02",
+      "gaps": [
+        "dim_geo_region_zip.is_current"
+      ]
+    },
+    {
+      "id": "vn-01",
+      "gaps": [
+        "dim_category_info_zip.is_current"
+      ]
+    }
+  ],
+  "rejected_details": []
+}
